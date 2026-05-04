@@ -1,65 +1,104 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, GitBranch } from "lucide-react";
 
-export default function Home() {
+import { GitHubSignInButton } from "@/components/auth/auth-buttons";
+import { IdearaLogo } from "@/components/brand/logo";
+import { Button } from "@/components/ui/button";
+import { auth } from "@/server/auth/session";
+
+export default async function HomePage() {
+  const session = await auth();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="min-h-screen bg-background">
+      <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-6">
+        <header className="flex h-20 items-center justify-between">
+          <IdearaLogo />
+          {session?.user ? (
+            <Button asChild className="rounded-md">
+              <Link href="/dashboard">
+                Open workspace
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          ) : null}
+        </header>
+        <section className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-[0.9fr_1.1fr]">
+          <div>
+            <h1 className="max-w-xl text-5xl font-semibold leading-[1.03] tracking-normal text-foreground md:text-6xl">
+              Ideara
+            </h1>
+            <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">
+              An open-source personal whiteboard workspace for capturing ideas,
+              drawing diagrams, and saving Excalidraw boards in your own
+              Postgres database.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {session?.user ? (
+                <Button asChild size="lg" className="h-11 rounded-md px-5">
+                  <Link href="/dashboard">
+                    Open workspace
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              ) : (
+                <GitHubSignInButton />
+              )}
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-11 rounded-md px-5"
+                asChild
+              >
+                <a
+                  href="https://github.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <GitBranch className="size-4" />
+                  Open-source ready
+                </a>
+              </Button>
+            </div>
+          </div>
+          <div className="canvas-grid min-h-[520px] rounded-md border bg-muted/20 p-5 shadow-sm">
+            <div className="flex h-full flex-col rounded-md border bg-background/90 shadow-sm">
+              <div className="flex h-14 items-center gap-3 border-b px-4">
+                <div className="h-3 w-3 rounded-full bg-pink-500" />
+                <div className="h-3 w-3 rounded-full bg-violet-500" />
+                <div className="h-3 w-3 rounded-full bg-cyan-500" />
+                <span className="ml-auto text-sm text-muted-foreground">
+                  Auto saved
+                </span>
+              </div>
+              <div className="grid flex-1 grid-cols-[180px_1fr]">
+                <div className="border-r p-4">
+                  <div className="h-10 rounded-md bg-primary/10" />
+                  <div className="mt-4 space-y-3">
+                    <div className="h-12 rounded-md border bg-background" />
+                    <div className="h-12 rounded-md border bg-background" />
+                    <div className="h-12 rounded-md border bg-background" />
+                  </div>
+                </div>
+                <div className="flex items-center justify-center">
+                  <div className="relative h-64 w-80">
+                    <div className="absolute left-4 top-8 rounded-md border border-violet-400 px-6 py-4 text-sm">
+                      Idea
+                    </div>
+                    <div className="absolute right-5 top-8 rounded-md border border-blue-400 px-6 py-4 text-sm">
+                      Board
+                    </div>
+                    <div className="absolute left-1/2 top-1/2 h-px w-40 -translate-x-1/2 bg-foreground/50" />
+                    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-md border border-cyan-400 px-6 py-4 text-sm">
+                      Saved scene
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }

@@ -19,33 +19,32 @@ export function BoardList({
   activeBoardId?: string;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       {boards.map((board) => (
         <Link
           key={board.id}
           href={`/boards/${board.id}`}
           className={cn(
-            "group flex gap-3 rounded-md border border-transparent p-2 transition hover:border-border hover:bg-muted/60",
+            "group flex gap-2.5 rounded-md border border-transparent px-2 py-1.5 transition hover:border-border hover:bg-muted/60",
             activeBoardId === board.id && "border-border bg-muted",
           )}
         >
-          <div className="canvas-grid flex size-14 shrink-0 items-center justify-center rounded-md border bg-background">
-            <div className="h-5 w-8 rounded-[5px] border border-primary/45" />
+          <div className="canvas-grid flex size-10 shrink-0 items-center justify-center rounded border bg-background">
+            <div className="h-3.5 w-6 rounded-[3px] border border-primary/40" />
           </div>
-          <div className="min-w-0 flex-1 py-1">
-            <p className="truncate text-sm font-medium">{board.title}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Edited{" "}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-medium">{board.title}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
               {formatDistanceToNow(board.updatedAt, { addSuffix: true })}
             </p>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 shrink-0 opacity-0 group-hover:opacity-100"
+            className="size-7 shrink-0 opacity-0 group-hover:opacity-100"
             aria-label="Board actions"
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal className="size-3.5" />
           </Button>
         </Link>
       ))}

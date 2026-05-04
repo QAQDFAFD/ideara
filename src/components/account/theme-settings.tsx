@@ -60,16 +60,16 @@ export function ThemeSettings({
   }
 
   return (
-    <div id="appearance" className="rounded-md border bg-background p-6">
+    <div id="appearance" className="rounded-md border bg-background p-5">
       <div>
-        <h2 className="text-lg font-semibold">Appearance</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h2 className="text-sm font-semibold">Appearance</h2>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
           Choose how Ideara feels while you draw and organize boards.
         </p>
       </div>
-      <div className="mt-6 grid gap-6 md:grid-cols-[220px_1fr]">
-        <div className="space-y-2">
-          <Label>Theme</Label>
+      <div className="mt-5 grid gap-5 md:grid-cols-[180px_1fr]">
+        <div className="space-y-1.5">
+          <Label className="text-xs">Theme</Label>
           <Select
             value={themeMode}
             onValueChange={(value: ThemeMode) => {
@@ -77,7 +77,7 @@ export function ThemeSettings({
               persist(value, accentColor);
             }}
           >
-            <SelectTrigger className="rounded-md">
+            <SelectTrigger className="h-8 rounded-md text-[13px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -89,27 +89,31 @@ export function ThemeSettings({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-2">
-          <Label>Accent color</Label>
-          <div className="flex flex-wrap gap-2">
+        <div className="space-y-1.5">
+          <Label className="text-xs">Accent color</Label>
+          <div className="flex flex-wrap gap-1.5">
             {ACCENT_COLORS.map((color) => (
               <Button
                 key={color}
                 variant={accentColor === color ? "default" : "outline"}
-                className={cn("rounded-md", accentColor === color && "text-white")}
+                size="sm"
+                className={cn(
+                  "rounded-md text-xs",
+                  accentColor === color && "text-white",
+                )}
                 onClick={() => {
                   setAccentColor(color);
                   persist(themeMode, color);
                 }}
               >
-                {accentColor === color ? <Check className="size-4" /> : null}
+                {accentColor === color ? <Check className="size-3.5" /> : null}
                 {accentLabels[color]}
               </Button>
             ))}
           </div>
         </div>
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">
+      <p className="mt-3 text-[11px] text-muted-foreground">
         {updatePreferences.isPending
           ? "Saving preferences..."
           : "Preferences are saved to your account."}

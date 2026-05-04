@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AccentProvider } from "@/components/providers/accent-provider";
-import { normalizeAccentColor } from "@/lib/theme";
+import { normalizeAccentColor, normalizeThemeMode } from "@/lib/theme";
 import { auth } from "@/server/auth/session";
 import { getPreferences } from "@/server/api/services";
 
@@ -19,7 +19,10 @@ export default async function ProtectedLayout({
   const preferences = await getPreferences(session.user.id);
 
   return (
-    <AccentProvider accentColor={normalizeAccentColor(preferences.accentColor)}>
+    <AccentProvider
+      accentColor={normalizeAccentColor(preferences.accentColor)}
+      themeMode={normalizeThemeMode(preferences.themeMode)}
+    >
       {children}
     </AccentProvider>
   );

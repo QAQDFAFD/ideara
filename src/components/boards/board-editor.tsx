@@ -1,15 +1,31 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Loader2, Save, Tag } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useTheme } from "next-themes";
+import {
+  CheckCircle2,
+  ChevronsLeft,
+  ChevronsRight,
+  Download,
+  Folder,
+  LayoutList,
+  Loader2,
+  Info,
+  Save,
+  Tag,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   exportToBlob,
   exportToSvg,
   serializeAsJSON,
 } from "@excalidraw/excalidraw";
 
+import { IdearaLogo } from "@/components/brand/logo";
+import { UserMenu } from "@/components/app/user-menu";
+import { BoardList } from "@/components/boards/board-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,8 +49,14 @@ const Excalidraw = dynamic(
 
 type SaveStatus = "saved" | "saving" | "dirty" | "error";
 
+type BoardItem = { id: string; title: string; updatedAt: Date };
+
 export function BoardEditor({
   board,
+  boards,
+  workspaceId,
+  workspaceName,
+  user,
 }: {
   board: {
     id: string;
@@ -44,12 +66,24 @@ export function BoardEditor({
     sceneJson: string | null;
     lastSavedAt: Date | null;
   };
+  boards: BoardItem[];
+  workspaceId: string;
+  workspaceName: string;
+  user: {
+    name?: string | null;
+    email?: string | null;
+    image?: string | null;
+  };
 }) {
   const router = useRouter();
+  const { resolvedTheme } = useTheme();
   const [title, setTitle] = useState(board.title);
   const [description, setDescription] = useState(board.description);
   const [tagText, setTagText] = useState(board.tags.join(", "));
   const [status, setStatus] = useState<SaveStatus>("saved");
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(true);
+  const isDirty = useRef(false);
   const initialData = useMemo(
     () => parseSceneJson(board.sceneJson),
     [board.sceneJson],
@@ -64,7 +98,13 @@ export function BoardEditor({
     appState: initialData?.appState ?? {},
     files: initialData?.files ?? {},
   });
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestTitle = useRef(title);
+  const latestDescription = useRef(description);
+  const latestTagText = useRef(tagText);
+
+  useEffect(() => { latestTitle.current = title; }, [title]);
+  useEffect(() => { latestDescription.current = description; }, [description]);
+  useEffect(() => { latestTagText.current = tagText; }, [tagText]);
 
   const updateBoard = trpc.board.update.useMutation({
     onMutate() {
@@ -72,6 +112,7 @@ export function BoardEditor({
     },
     onSuccess() {
       setStatus("saved");
+      isDirty.current = false;
       router.refresh();
     },
     onError() {
@@ -83,17 +124,40 @@ export function BoardEditor({
     (sceneJson = latestSceneJson.current) => {
       updateBoard.mutate({
         id: board.id,
-        title,
-        description,
-        tags: tagText
+        title: latestTitle.current,
+        description: latestDescription.current,
+        tags: latestTagText.current
           .split(",")
           .map((tag) => tag.trim())
           .filter(Boolean),
         sceneJson,
       });
     },
-    [board.id, description, tagText, title, updateBoard],
+    [board.id, updateBoard],
   );
+
+  const saveIfDirty = useCallback(() => {
+    if (isDirty.current && !updateBoard.isPending) {
+      saveScene(latestSceneJson.current);
+    }
+  }, [saveScene, updateBoard.isPending]);
+
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        saveIfDirty();
+      }
+    }
+    function handleBeforeUnload() {
+      saveIfDirty();
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [saveIfDirty]);
 
   async function download(format: "png" | "svg") {
     const { elements, appState, files } = latestExportData.current;
@@ -120,156 +184,265 @@ export function BoardEditor({
     downloadBlob(blob, `${title || "ideara-board"}.svg`);
   }
 
+  const excalidrawTheme = resolvedTheme === "dark" ? "dark" : "light";
+
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 bg-background xl:grid-cols-[minmax(0,1fr)_320px]">
-      <main className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-muted/20">
-        <div className="absolute left-1/2 top-5 z-10 flex -translate-x-1/2 items-center gap-2 rounded-md border bg-background/95 px-3 py-2 shadow-sm backdrop-blur">
-          <Input
-            aria-label="Board title"
-            className="h-8 w-48 border-0 bg-transparent px-2 text-center font-semibold shadow-none focus-visible:ring-0"
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              setStatus("dirty");
-            }}
-            onBlur={() => saveScene()}
-          />
-          <Separator orientation="vertical" className="h-5" />
+    <div className="flex min-w-0 flex-1 flex-col">
+      {/* Top bar */}
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur">
+        <IdearaLogo compact className="lg:hidden" />
+        <Link
+          href={`/dashboard?workspaceId=${workspaceId}`}
+          className="hidden items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition hover:text-foreground lg:flex"
+        >
+          <Folder className="size-3.5" />
+          {workspaceName}
+        </Link>
+        <span className="hidden text-xs text-muted-foreground/60 lg:block">/</span>
+        <Input
+          aria-label="Board title"
+          className="h-7 w-36 border-0 bg-transparent px-1 text-[13px] font-medium shadow-none focus-visible:ring-0"
+          value={title}
+          onChange={(event) => {
+            setTitle(event.target.value);
+            setStatus("dirty");
+            isDirty.current = true;
+          }}
+          onBlur={() => saveIfDirty()}
+        />
+
+        <div className="ml-auto flex items-center gap-1.5">
+          {status === "saving" ? (
+            <span className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
+              <Loader2 className="size-3 animate-spin" />
+              Saving
+            </span>
+          ) : status === "error" ? (
+            <Badge variant="destructive" className="text-[11px]">Error</Badge>
+          ) : (
+            <span className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
+              <CheckCircle2 className="size-3.5 text-emerald-500" />
+              Saved
+            </span>
+          )}
           <Button
+            variant="ghost"
             size="sm"
-            className="h-8 rounded-md"
+            className="h-7 gap-1 rounded-md px-2 text-xs"
             disabled={updateBoard.isPending}
             onClick={() => saveScene()}
           >
-            {updateBoard.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Save className="size-4" />
-            )}
+            <Save className="size-3.5" />
             Save
           </Button>
+          <UserMenu image={user.image} name={user.name} email={user.email} />
+        </div>
+      </header>
+
+      {/* Content area */}
+      <div className="flex min-h-0 flex-1">
+        {/* Left panel */}
+        <div className="hidden min-h-0 shrink-0 border-r bg-background lg:flex lg:flex-col">
+          {leftOpen ? (
+            <div className="flex w-[220px] flex-1 flex-col">
+              <div className="flex-1 overflow-y-auto p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Boards
+                </p>
+                <h2 className="mt-1 truncate text-sm font-semibold">
+                  {workspaceName}
+                </h2>
+                <Separator className="my-2.5" />
+                <BoardList boards={boards} activeBoardId={board.id} />
+              </div>
+              <button
+                type="button"
+                className="flex h-8 shrink-0 items-center justify-center gap-1.5 border-t text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                onClick={() => setLeftOpen(false)}
+                aria-label="Collapse boards list"
+              >
+                <ChevronsLeft className="size-3.5" />
+                Collapse
+              </button>
+            </div>
+          ) : (
+            <div className="flex w-9 min-h-0 flex-1 flex-col">
+              <div className="mt-auto flex justify-center border-t py-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  onClick={() => setLeftOpen(true)}
+                  aria-label="Expand boards list"
+                >
+                  <LayoutList className="size-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="h-[calc(100vh-4rem)]">
-          <Excalidraw
-            initialData={(initialData ?? undefined) as never}
-            onChange={(elements, appState, files) => {
-              latestExportData.current = { elements, appState, files };
-              latestSceneJson.current = serializeAsJSON(
-                elements,
-                appState,
-                files,
-                "database",
-              );
-              setStatus("dirty");
-
-              if (saveTimer.current) {
-                clearTimeout(saveTimer.current);
-              }
-
-              saveTimer.current = setTimeout(() => {
-                saveScene(latestSceneJson.current);
-              }, 1200);
-            }}
-            UIOptions={{
-              canvasActions: {
-                export: false,
-                loadScene: false,
-                saveAsImage: false,
-              },
-            }}
-          />
-        </div>
-      </main>
-
-      <aside className="hidden border-l bg-background p-6 xl:block">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Board
-            </p>
-            <h2 className="mt-2 truncate text-lg font-semibold">{title}</h2>
-          </div>
-          <Badge variant={status === "error" ? "destructive" : "secondary"}>
-            {status === "saving"
-              ? "Saving"
-              : status === "dirty"
-                ? "Unsaved"
-                : status === "error"
-                  ? "Error"
-                  : "Saved"}
-          </Badge>
-        </div>
-        <Separator className="my-6" />
-        <div className="space-y-6">
-          <section>
-            <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Description
-            </label>
-            <Textarea
-              className="mt-3 min-h-24 resize-none rounded-md"
-              placeholder="Add a description..."
-              value={description}
-              onChange={(event) => {
-                setDescription(event.target.value);
+        {/* Canvas */}
+        <main
+          className="min-h-0 min-w-0 flex-1 overflow-hidden bg-muted/20"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              saveIfDirty();
+            }
+          }}
+        >
+          <div className="h-full">
+            <Excalidraw
+              theme={excalidrawTheme}
+              initialData={(initialData ?? undefined) as never}
+              onChange={(elements, appState, files) => {
+                latestExportData.current = { elements, appState, files };
+                latestSceneJson.current = serializeAsJSON(
+                  elements,
+                  appState,
+                  files,
+                  "database",
+                );
                 setStatus("dirty");
+                isDirty.current = true;
               }}
-              onBlur={() => saveScene()}
+              UIOptions={{
+                canvasActions: {
+                  export: false,
+                  loadScene: false,
+                  saveAsImage: false,
+                },
+              }}
             />
-          </section>
-          <section>
-            <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Tags
-            </label>
-            <div className="relative mt-3">
-              <Tag className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="rounded-md pl-9"
-                placeholder="ideas, roadmap"
-                value={tagText}
-                onChange={(event) => {
-                  setTagText(event.target.value);
-                  setStatus("dirty");
-                }}
-                onBlur={() => saveScene()}
-              />
-            </div>
-          </section>
-          <section>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Recent save
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground">
-              {board.lastSavedAt
-                ? board.lastSavedAt.toLocaleString()
-                : "Not saved yet"}
-            </p>
-          </section>
-          <section>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Export
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button
-                variant="outline"
-                className="rounded-md"
-                onClick={() => download("png")}
+          </div>
+        </main>
+
+        {/* Right panel */}
+        <div className="hidden min-h-0 shrink-0 border-l bg-background xl:flex xl:flex-col">
+          {rightOpen ? (
+            <div className="flex w-[260px] flex-1 flex-col">
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Board
+                    </p>
+                    <h2 className="mt-1 truncate text-sm font-semibold">{title}</h2>
+                  </div>
+                  <Badge
+                    variant={status === "error" ? "destructive" : "secondary"}
+                    className="text-[11px]"
+                  >
+                    {status === "saving"
+                      ? "Saving"
+                      : status === "dirty"
+                        ? "Unsaved"
+                        : status === "error"
+                          ? "Error"
+                          : "Saved"}
+                  </Badge>
+                </div>
+                <Separator className="my-4" />
+                <div className="space-y-4">
+                  <section>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Description
+                    </label>
+                    <Textarea
+                      className="mt-2 min-h-20 resize-none rounded-md text-[13px]"
+                      placeholder="Add a description..."
+                      value={description}
+                      onChange={(event) => {
+                        setDescription(event.target.value);
+                        setStatus("dirty");
+                        isDirty.current = true;
+                      }}
+                      onBlur={() => saveIfDirty()}
+                    />
+                  </section>
+                  <section>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Tags
+                    </label>
+                    <div className="relative mt-2">
+                      <Tag className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        className="rounded-md pl-8 text-[13px]"
+                        placeholder="ideas, roadmap"
+                        value={tagText}
+                        onChange={(event) => {
+                          setTagText(event.target.value);
+                          setStatus("dirty");
+                          isDirty.current = true;
+                        }}
+                        onBlur={() => saveIfDirty()}
+                      />
+                    </div>
+                  </section>
+                  <section>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Recent save
+                    </p>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      {board.lastSavedAt
+                        ? board.lastSavedAt.toLocaleString()
+                        : "Not saved yet"}
+                    </p>
+                  </section>
+                  <section>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Export
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="rounded-md text-xs"
+                        onClick={() => download("png")}
+                      >
+                        <Download className="size-3.5" />
+                        PNG
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="rounded-md text-xs"
+                        onClick={() => download("svg")}
+                      >
+                        <Download className="size-3.5" />
+                        SVG
+                      </Button>
+                    </div>
+                  </section>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="flex h-8 shrink-0 items-center justify-center gap-1.5 border-t text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                onClick={() => setRightOpen(false)}
+                aria-label="Collapse board details"
               >
-                <Download className="size-4" />
-                PNG
-              </Button>
-              <Button
-                variant="outline"
-                className="rounded-md"
-                onClick={() => download("svg")}
-              >
-                <Download className="size-4" />
-                SVG
-              </Button>
+                Collapse
+                <ChevronsRight className="size-3.5" />
+              </button>
             </div>
-          </section>
+          ) : (
+            <div className="flex w-9 min-h-0 flex-1 flex-col">
+              <div className="mt-auto flex justify-center border-t py-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  onClick={() => setRightOpen(true)}
+                  aria-label="Expand board details"
+                >
+                  <Info className="size-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
-      </aside>
+      </div>
     </div>
   );
 }

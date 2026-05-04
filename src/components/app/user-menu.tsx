@@ -26,13 +26,15 @@ export function UserMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex h-10 items-center gap-2 rounded-md px-2 text-sm font-medium outline-none transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-8 items-center gap-1.5 rounded-md px-1.5 text-[13px] font-medium outline-none transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Avatar className="size-8">
+        <Avatar className="size-6">
           {image ? <AvatarImage src={image} alt={name ?? "User"} /> : null}
-          <AvatarFallback>{name?.slice(0, 1) ?? "U"}</AvatarFallback>
+          <AvatarFallback className="text-[11px]">
+            {name?.slice(0, 1) ?? "U"}
+          </AvatarFallback>
         </Avatar>
-        <span className="hidden max-w-24 truncate md:block">{name}</span>
+        <span className="hidden max-w-20 truncate md:block">{name}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>

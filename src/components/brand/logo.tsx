@@ -10,17 +10,17 @@ export function IdearaLogo({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-3", className)}>
+    <div className={cn("flex items-center gap-2.5", className)}>
       <Image
         src="/ideara-logo.png"
         alt="Ideara"
-        width={44}
-        height={44}
-        className="size-10 rounded-md object-contain"
+        width={32}
+        height={32}
+        className="size-7 rounded-md object-contain"
         priority
       />
       {!compact ? (
-        <span className="text-xl font-semibold tracking-normal text-foreground">
+        <span className="text-base font-semibold tracking-normal text-foreground">
           Ideara
         </span>
       ) : null}

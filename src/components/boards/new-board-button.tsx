@@ -17,13 +17,13 @@ export function NewBoardButton({ workspaceId }: { workspaceId?: string }) {
 
   return (
     <Button
-      className="h-12 w-full justify-start rounded-md bg-linear-to-r from-pink-500 via-violet-500 to-blue-600 text-white shadow-sm hover:opacity-95"
+      className="h-8 w-full justify-start rounded-md bg-primary text-primary-foreground text-[13px] shadow-sm hover:bg-primary/90"
       disabled={createBoard.isPending}
       onClick={() =>
         createBoard.mutate({ workspaceId, title: "Untitled Board" })
       }
     >
-      <Plus className="size-4" />
+      <Plus className="size-3.5" />
       {createBoard.isPending ? "Creating..." : "New board"}
     </Button>
   );

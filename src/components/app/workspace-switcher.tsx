@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronsUpDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
@@ -127,34 +126,28 @@ export function WorkspaceSwitcher({
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            className="h-12 w-full justify-between rounded-md px-3"
+            className="h-9 w-full justify-between rounded-md px-2.5"
           >
-            <span className="min-w-0 text-left">
-              <span className="block truncate text-sm font-semibold">
-                {workspace.name}
-              </span>
-              <span className="block text-xs font-normal text-muted-foreground">
-                Workspace
-              </span>
+            <span className="min-w-0 truncate text-[13px] font-medium">
+              {workspace.name}
             </span>
-            <ChevronsUpDown className="size-4 text-muted-foreground" />
+            <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-56">
           <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
           <DropdownMenuGroup>
             {workspaces.map((item) => (
-              <DropdownMenuItem key={item.id} asChild>
-                <Link
-                  href={`/dashboard?workspaceId=${item.id}`}
-                  className={cn(
-                    "justify-between",
-                    item.id === workspace.id && "text-primary",
-                  )}
-                >
-                  <span className="truncate">{item.name}</span>
-                  {item.id === workspace.id ? <Check className="size-4" /> : null}
-                </Link>
+              <DropdownMenuItem
+                key={item.id}
+                onSelect={() => router.push(`/dashboard?workspaceId=${item.id}`)}
+                className={cn(
+                  "justify-between",
+                  item.id === workspace.id && "text-primary",
+                )}
+              >
+                <span className="truncate">{item.name}</span>
+                {item.id === workspace.id ? <Check className="size-4" /> : null}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
